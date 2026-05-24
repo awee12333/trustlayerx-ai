@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustLayerX — Agent Trust Operations</title>
+  <style>
+    :root {
+      --bg: #07091C;
+      --surf: #0F1124;
+      --surf-2: #131734;
+      --surf-3: #181C3F;
+      --primary: #6366F1;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: rgba(255,255,255,0.08);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 14px 30px rgba(0,0,0,0.28);
+      --radius: 12px;
+      --radius-sm: 10px;
+      --sidebar: 240px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    body { display: flex; }
+    button, input, select { font: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surf-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    button:hover { background: #1A1F47; border-color: rgba(255,255,255,0.14); }
+    button:focus-visible, input:focus-visible, select:focus-visible, .nav-item:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .app { display: flex; width: 100%; min-height: 100vh; }
+
+    .sidebar {
+      width: var(--sidebar);
+      flex: 0 0 var(--sidebar);
+      background: linear-gradient(180deg, rgba(15,17,36,0.98), rgba(10,12,28,0.98));
+      border-right: 1px solid var(--border);
+      padding: 22px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      padding: 10px 10px 4px;
+    }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, rgba(99,102,241,0.25), rgba(59,130,246,0.12));
+      border: 1px solid rgba(99,102,241,0.25);
+      color: #C7D2FE;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-section-label {
+      padding: 8px 12px 6px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      border: 0;
+      border-left: 3px solid transparent;
+      background: transparent;
+      color: #C9D3EA;
+      padding: 11px 12px;
+      border-radius: 0 10px 10px 0;
+      text-align: left;
+    }
+    .nav-item:hover {
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: rgba(99,102,241,0.12);
+      border-left-color: var(--primary);
+      color: #EEF2FF;
+    }
+    .nav-icon {
+      width: 18px;
+      text-align: center;
+      opacity: 0.8;
+      font-size: 15px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .footer-row:last-child { margin-bottom: 0; }
+    .footer-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .footer-value {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pulse {
+      width: 9px; height: 9px; border-radius: 999px;
+      background: var(--primary);
+      box-shadow: 0 0 0 0 rgba(99,102,241,0.7);
+      animation: pulse 1.8s infinite;
+      display: inline-block;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(99,102,241,0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(99,102,241,0); }
+      100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 28px 32px 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .page-intro h2 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .page-intro p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 760px;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+    .topbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .status-chip, .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .status-chip { background: rgba(255,255,255,0.04); border-color: var(--border); color: #D7DFF6; }
+    .badge.success { background: rgba(16,185,129,0.14); color: #6EE7B7; border-color: rgba(16,185,129,0.22); }
+    .badge.warning { background: rgba(245,158,11,0.14); color: #FCD34D; border-color: rgba(245,158,11,0.22); }
+    .badge.danger { background: rgba(239,68,68,0.14); color: #FCA5A5; border-color: rgba(239,68,68,0.22); }
+    .badge.info { background: rgba(59,130,246,0.14); color: #93C5FD; border-color: rgba(59,130,246,0.22); }
+    .badge.primary { background: rgba(99,102,241,0.15); color: #C7D2FE; border-color: rgba(99,102,241,0.24); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(17,20,42,0.95), rgba(12,14,31,0.95));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .metric-card {
+      padding: 18px 20px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      font-size: 11px;
+    }
+    .metric-value {
+      font-size: 30px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin: 10px 0 8px;
+    }
+    .metric-delta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .metric-delta strong { color: var(--text); }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.9fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel {
+      padding: 18px 20px 16px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+    .panel-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .input, .select {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 40px;
+    }
+    .input::placeholder { color: #8391AD; }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+    thead th {
+      text-align: left;
+      padding: 12px 14px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.025);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 13px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 13px;
+      vertical-align: top;
+    }
+    tbody tr:hover td { background: rgba(255,255,255,0.025); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .tiny { font-size: 11px; }
+    .strong { font-weight: 700; }
+
+    .insight-list, .agent-list, .timeline, .proof-list, .incident-list, .mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .insight-item, .agent-item, .timeline-item, .proof-item, .incident-item, .mini-item {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.025);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .item-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .item-body {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .chart-card { padding: 18px 20px; }
+    .bar-chart {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      height: 180px;
+      padding-top: 14px;
+    }
+    .bar-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .bar {
+      width: 100%;
+      max-width: 46px;
+      border-radius: 10px 10px 4px 4px;
+      background: linear-gradient(180deg, #818CF8, #4F46E5);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .bar-label, .bar-value {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .bar-value { color: #D9E0F6; font-family: var(--mono); }
+
+    .graph-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: radial-gradient(circle at top, rgba(99,102,241,0.10), transparent 42%), rgba(255,255,255,0.02);
+      padding: 10px;
+      overflow: hidden;
+    }
+    svg { display: block; width: 100%; height: auto; }
+    .graph-node { cursor: pointer; transition: transform 0.15s ease; }
+    .graph-node:hover { transform: scale(1.04); }
+    .node-label {
+      font-size: 11px;
+      fill: #E7ECFF;
+      font-family: var(--sans);
+    }
+    .edge-label {
+      font-size: 10px;
+      fill: #94A3B8;
+      font-family: var(--mono);
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(255,255,255,0.02);
+    }
+    .kpi .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi .value { margin-top: 6px; font-size: 20px; font-weight: 700; }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    .refresh-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .refresh-dot {
+      width: 8px; height: 8px; border-radius: 999px; background: var(--success);
+      box-shadow: 0 0 0 0 rgba(16,185,129,0.5);
+      animation: pulseGreen 2s infinite;
+    }
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+      100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+    }
+
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+    }
+    .skeleton::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+      animation: shimmer 1.15s linear infinite;
+    }
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+
+    @media (max-width: 1180px) {
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid, .graph-shell { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      body, .app { display: block; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .main { padding: 22px 18px 34px; }
+      .topbar { flex-direction: column; }
+      .metrics-grid, .kpi-strip { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary sidebar navigation">
+      <div class="brand">
+        <div class="brand-badge">TL</div>
+        <h1>TrustLayerX</h1>
+        <p>Neutral trust attestation and behavior proof layer for autonomous agents.</p>
+      </div>
+
+      <nav class="nav" aria-label="Main views">
+        <div class="nav-section-label">Operations</div>
+        <button class="nav-item active" data-page="registry"><span class="nav-icon">▣</span><span>Trust Registry</span></button>
+        <button class="nav-item" data-page="attestations"><span class="nav-icon">≣</span><span>Attestation Log</span></button>
+        <button class="nav-item" data-page="proofs"><span class="nav-icon">◫</span><span>Behavior Proofs</span></button>
+        <button class="nav-item" data-page="graph"><span class="nav-icon">◎</span><span>Reputation Graph</span></button>
+        <button class="nav-item" data-page="disputes"><span class="nav-icon">⚑</span><span>Dispute Center</span></button>
+      </nav>
+
+      <div class="sidebar-footer" aria-label="Agent status panel">
+        <div class="footer-row">
+          <span class="footer-label">Fleet status</span>
+          <span class="footer-value"><span class="pulse"></span>7/7 active</span>
+        </div>
+        <div class="footer-row">
+          <span class="footer-label">Tokens / day</span>
+          <span class="footer-value">~18.0M</span>
+        </div>
+        <div class="footer-row">
+          <span class="footer-label">Critical model</span>
+          <span class="footer-value">mimo-v2.5pro</span>
+        </div>
+        <div class="footer-row">
+          <span class="footer-label">Coverage</span>
+          <span class="footer-value">EVM + Solana</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="page active" id="page-registry">
+        <div class="topbar">
+          <div class="page-intro">
+            <h2>Trust Registry</h2>
+            <p>Unified registry of autonomous agents, delegated wallets, trust scores, and jurisdiction-aware compliance posture. The registry combines on-chain indexing with off-chain enrichment from the Attestation Issuer, Reputation Scorer, and Compliance Checker.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="status-chip"><span class="refresh-dot"></span>Real-time polling: 30s</span>
+            <span class="badge primary">99.72% uptime</span>
+            <button id="simulateRefresh">Refresh snapshot</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card metric-card">
+            <div class="metric-label">Registered agents</div>
+            <div class="metric-value" id="metricAgents">184</div>
+            <div class="metric-delta"><strong>+12</strong> in the last 24h</div>
+          </div>
+          <div class="card metric-card">
+            <div class="metric-label">Mean trust score</div>
+            <div class="metric-value" id="metricTrust">91.8</div>
+            <div class="metric-delta"><strong>+1.4 pts</strong> after proof verification rollup</div>
+          </div>
+          <div class="card metric-card">
+            <div class="metric-label">Verified attestations</div>
+            <div class="metric-value" id="metricAttest">12.4k</div>
+            <div class="metric-delta"><strong>318</strong> new attestations indexed this hour</div>
+          </div>
+          <div class="card metric-card">
+            <div class="metric-label">Open disputes</div>
+            <div class="metric-value" id="metricDisputes">9</div>
+            <div class="metric-delta"><strong>2 escalated</strong> to critical review</div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <div class="card panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Registry ledger</h3>
+                <p class="panel-subtitle">Current agent entities with trust score, chain support, compliance state, and last proof window.</p>
+              </div>
+              <span class="badge info">Live sync enabled</span>
+            </div>
+            <div class="controls">
+              <input class="input" id="registrySearch" type="text" placeholder="Filter by agent, wallet, or chain" aria-label="Filter trust registry table" />
+              <select class="select" id="registryStatusFilter" aria-label="Filter registry by status">
+                <option value="all">All states</option>
+                <option value="Healthy">Healthy</option>
+                <option value="Watch">Watch</option>
+                <option value="Restricted">Restricted</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Trust Registry data table">
+                <thead>
+                  <tr>
+                    <th>Entity</th>
+                    <th>Wallet</th>
+                    <th>Role</th>
+                    <th>Chains</th>
+                    <th>Trust</th>
+                    <th>Status</th>
+                    <th>Last proof</th>
+                  </tr>
+                </thead>
+                <tbody id="registryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Agent-driven insights</h3>
+                  <p class="panel-subtitle">Real-time recommendations synthesized from the 7-agent topology.</p>
+                </div>
+              </div>
+              <div class="insight-list" id="registryInsights"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Chain coverage</h3>
+                  <p class="panel-subtitle">Registered entities by chain footprint and delegated wallet readiness.</p>
+                </div>
+              </div>
+              <div class="bar-chart" aria-label="Chain coverage chart">
+                <div class="bar-col"><div class="bar" style="height: 148px"></div><div class="bar-value">62</div><div class="bar-label">Ethereum</div></div>
+                <div class="bar-col"><div class="bar" style="height: 128px"></div><div class="bar-value">54</div><div class="bar-label">Base</div></div>
+                <div class="bar-col"><div class="bar" style="height: 116px"></div><div class="bar-value">47</div><div class="bar-label">Arbitrum</div></div>
+                <div class="bar-col"><div class="bar" style="height: 102px"></div><div class="bar-value">39</div><div class="bar-label">Optimism</div></div>
+                <div class="bar-col"><div class="bar" style="height: 93px"></div><div class="bar-value">34</div><div class="bar-label">Polygon</div></div>
+                <div class="bar-col"><div class="bar" style="height: 86px"></div><div class="bar-value">29</div><div class="bar-label">Solana</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-attestations">
+        <div class="topbar">
+          <div class="page-intro">
+            <h2>Attestation Log</h2>
+            <p>Chronological record of trust attestations with issuer provenance, verification outcome, and downstream impact on reputation. This view is optimized for operators auditing trust narratives and exception paths.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="badge success">Issuer integrity stable</span>
+            <span class="status-chip">Last finalization: 14 sec ago</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card metric-card"><div class="metric-label">Attestations / 24h</div><div class="metric-value">1,842</div><div class="metric-delta"><strong>+6.8%</strong> vs previous period</div></div>
+          <div class="card metric-card"><div class="metric-label">Verified rate</div><div class="metric-value">97.2%</div><div class="metric-delta"><strong>14 pending</strong> proof verifier queue</div></div>
+          <div class="card metric-card"><div class="metric-label">Median latency</div><div class="metric-value">2.9s</div><div class="metric-delta"><strong>-0.4s</strong> after indexer tune</div></div>
+          <div class="card metric-card"><div class="metric-label">Revocations</div><div class="metric-value">23</div><div class="metric-delta"><strong>5 critical</strong> linked to disputes</div></div>
+        </div>
+
+        <div class="content-grid">
+          <div class="card panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Immutable attestation trail</h3>
+                <p class="panel-subtitle">Signed records with issuer identity, target entity, policy namespace, and verification result.</p>
+              </div>
+              <span class="badge primary">Signer quorum healthy</span>
+            </div>
+            <div class="controls">
+              <input class="input" id="attestationSearch" type="text" placeholder="Search issuer, target, or policy" aria-label="Search attestation log" />
+              <select class="select" id="attestationOutcomeFilter" aria-label="Filter attestation outcomes">
+                <option value="all">All outcomes</option>
+                <option value="Verified">Verified</option>
+                <option value="Pending">Pending</option>
+                <option value="Revoked">Revoked</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Attestation log table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Issuer</th>
+                    <th>Target</th>
+                    <th>Namespace</th>
+                    <th>Proof hash</th>
+                    <th>Outcome</th>
+                    <th>Impact</th>
+                  </tr>
+                </thead>
+                <tbody id="attestationTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Recent verification timeline</h3>
+                  <p class="panel-subtitle">Latest trust events from the Attestation Issuer and Proof Verifier.</p>
+                </div>
+              </div>
+              <div class="timeline" id="attestationTimeline"></div>
+            </div>
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Policy drift alerts</h3>
+                  <p class="panel-subtitle">Issuer anomalies and namespace concentration risk.</p>
+                </div>
+              </div>
+              <div class="mini-list">
+                <div class="mini-item"><div class="item-head"><h4 class="item-title">Cross-chain KYC policy variance</h4><span class="badge warning">Watch</span></div><p class="item-body">Solana-targeted attestations are 11% more likely to require secondary verification due to schema differences in delegated wallet metadata.</p></div>
+                <div class="mini-item"><div class="item-head"><h4 class="item-title">Issuer concentration</h4><span class="badge info">Info</span></div><p class="item-body">The top 3 issuers now account for 62% of attestations. Recommendation: broaden signer distribution before peak event volume this weekend.</p></div>
+                <div class="mini-item"><div class="item-head"><h4 class="item-title">Revocation trend</h4><span class="badge danger">Escalating</span></div><p class="item-body">Five revocations tie back to one automation cohort with unstable off-chain telemetry. Compliance Checker suggests narrower permission scopes.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-proofs">
+        <div class="topbar">
+          <div class="page-intro">
+            <h2>Behavior Proofs</h2>
+            <p>Behavior proofs quantify whether agents acted within expected execution constraints, budgets, and safety envelopes. The Behavior Auditor and Proof Verifier convert raw traces into explainable reliability evidence.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="badge success">Verifier backlog nominal</span>
+            <span class="status-chip">Window cadence: 5 min</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card metric-card"><div class="metric-label">Proof windows today</div><div class="metric-value">288</div><div class="metric-delta"><strong>100%</strong> schedule adherence</div></div>
+          <div class="card metric-card"><div class="metric-label">Pass rate</div><div class="metric-value">94.6%</div><div class="metric-delta"><strong>17 failures</strong> isolated by policy class</div></div>
+          <div class="card metric-card"><div class="metric-label">Mean gas delta</div><div class="metric-value">-8.2%</div><div class="metric-delta"><strong>Improved</strong> after route rebalance</div></div>
+          <div class="card metric-card"><div class="metric-label">Unsafe actions blocked</div><div class="metric-value">41</div><div class="metric-delta"><strong>11 high risk</strong> prevented pre-settlement</div></div>
+        </div>
+
+        <div class="content-grid">
+          <div class="card panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Behavior proof queue</h3>
+                <p class="panel-subtitle">Execution windows scored against latency, budget, deviation, and policy compliance thresholds.</p>
+              </div>
+              <span class="badge info">Auditor stream live</span>
+            </div>
+            <div class="proof-list" id="proofList"></div>
+          </div>
+          <div class="stack">
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Audit dimensions</h3>
+                  <p class="panel-subtitle">Key vectors used for proof verification and reputation impact.</p>
+                </div>
+              </div>
+              <div class="kpi-strip">
+                <div class="kpi"><div class="label">Latency variance</div><div class="value">1.3σ</div></div>
+                <div class="kpi"><div class="label">Budget fidelity</div><div class="value">98.1%</div></div>
+                <div class="kpi"><div class="label">Policy match</div><div class="value">96.4%</div></div>
+              </div>
+              <p class="footer-note">Behavior proofs are rolled into the reputation model every 15 minutes. Critical mismatches are immediately exposed to the Dispute Resolver.</p>
+            </div>
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Recommended actions</h3>
+                  <p class="panel-subtitle">Risk-ranked interventions generated by the Behavior Auditor.</p>
+                </div>
+              </div>
+              <div class="agent-list" id="proofActions"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-graph">
+        <div class="topbar">
+          <div class="page-intro">
+            <h2>Reputation Graph</h2>
+            <p>TrustLayerX models reputation as a graph of issuers, agents, verifiers, and dispute authorities. Weighted edges capture attestations, historical behavior proofs, and dispute outcomes to reveal dependency clusters and hidden trust concentration.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="badge primary">Graph refresh complete</span>
+            <span class="status-chip">21 weighted edges</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card metric-card"><div class="metric-label">Connected entities</div><div class="metric-value">37</div><div class="metric-delta"><strong>+4</strong> after issuer onboarding</div></div>
+          <div class="card metric-card"><div class="metric-label">Strongest cluster</div><div class="metric-value">Issuer mesh A</div><div class="metric-delta"><strong>0.94</strong> average trust affinity</div></div>
+          <div class="card metric-card"><div class="metric-label">Centrality outlier</div><div class="metric-value">Verifier-03</div><div class="metric-delta"><strong>Needs review</strong> over-dependence detected</div></div>
+          <div class="card metric-card"><div class="metric-label">Graph entropy</div><div class="metric-value">0.71</div><div class="metric-delta"><strong>Healthy</strong> diversification trend</div></div>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Interactive reputation topology</h3>
+              <p class="panel-subtitle">Select nodes to inspect role, trust score, outbound attestations, and dispute exposure.</p>
+            </div>
+            <span class="badge info">ARIA labeled graph</span>
+          </div>
+          <div class="graph-shell">
+            <div class="graph-box">
+              <svg id="reputationGraph" viewBox="0 0 860 480" role="img" aria-label="Reputation graph with trust entities and weighted attestation links">
+                <defs>
+                  <linearGradient id="edgeGlow" x1="0" x2="1">
+                    <stop offset="0%" stop-color="#6366F1" stop-opacity="0.3" />
+                    <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.8" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="legend">
+                <span><i class="legend-dot" style="background:#6366F1"></i>Issuer</span>
+                <span><i class="legend-dot" style="background:#10B981"></i>Verified agent</span>
+                <span><i class="legend-dot" style="background:#F59E0B"></i>Watchlist agent</span>
+                <span><i class="legend-dot" style="background:#3B82F6"></i>Verifier / resolver</span>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">Selected node</h3>
+                    <p class="panel-subtitle">Context card updates when a graph node is selected.</p>
+                  </div>
+                </div>
+                <div id="graphNodeDetails" class="insight-list"></div>
+              </div>
+              <div class="card panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">Cluster notes</h3>
+                    <p class="panel-subtitle">Structural insights from the Trust Graph Builder.</p>
+                  </div>
+                </div>
+                <div class="mini-list">
+                  <div class="mini-item"><div class="item-head"><h4 class="item-title">Issuer mesh A is resilient</h4><span class="badge success">Stable</span></div><p class="item-body">The primary issuer cluster retained high trust despite 2 revocations because overlapping attestations reduced single-point failure risk.</p></div>
+                  <div class="mini-item"><div class="item-head"><h4 class="item-title">Verifier-03 centrality risk</h4><span class="badge warning">Monitor</span></div><p class="item-body">A large fraction of high-value proofs route through Verifier-03. Introduce path diversification to improve fault tolerance.</p></div>
+                  <div class="mini-item"><div class="item-head"><h4 class="item-title">Dispute spillover</h4><span class="badge info">Contained</span></div><p class="item-body">Current dispute cluster impact remains localized to one solver cohort and has not materially degraded neighboring trust bands.</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-disputes">
+        <div class="topbar">
+          <div class="page-intro">
+            <h2>Dispute Center</h2>
+            <p>Operational queue for claim challenges, fraud assertions, revocations, and remediation workflows. The Dispute Resolver coordinates evidence collection, policy interpretation, and final trust impact decisions.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="badge danger">2 critical escalations</span>
+            <span class="status-chip">SLA median: 18m</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card metric-card"><div class="metric-label">Open cases</div><div class="metric-value">9</div><div class="metric-delta"><strong>3 new</strong> in current shift</div></div>
+          <div class="card metric-card"><div class="metric-label">Resolved / 24h</div><div class="metric-value">27</div><div class="metric-delta"><strong>92%</strong> within SLA</div></div>
+          <div class="card metric-card"><div class="metric-label">Evidence completeness</div><div class="metric-value">88.4%</div><div class="metric-delta"><strong>4 cases</strong> waiting on oracle traces</div></div>
+          <div class="card metric-card"><div class="metric-label">Trust impact locked</div><div class="metric-value">13</div><div class="metric-delta"><strong>7 score cuts</strong> applied today</div></div>
+        </div>
+
+        <div class="content-grid">
+          <div class="card panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Active disputes</h3>
+                <p class="panel-subtitle">Cases sorted by severity, trust impact, and remediation readiness.</p>
+              </div>
+              <span class="badge warning">Resolver queue prioritized</span>
+            </div>
+            <div class="incident-list" id="disputeList"></div>
+          </div>
+          <div class="stack">
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Resolution workflow</h3>
+                  <p class="panel-subtitle">Standard operating sequence for disputes with trust implications.</p>
+                </div>
+              </div>
+              <div class="timeline">
+                <div class="timeline-item"><div class="item-head"><h4 class="item-title">1. Intake and classification</h4><span class="badge info">Automated</span></div><p class="item-body">Claims are tagged by policy family, chain, and urgency. Duplicate incidents are merged before resolver assignment.</p></div>
+                <div class="timeline-item"><div class="item-head"><h4 class="item-title">2. Evidence expansion</h4><span class="badge primary">Hybrid</span></div><p class="item-body">On-chain traces, off-chain logs, wallet permissions, and prior attestations are collected into a single review packet.</p></div>
+                <div class="timeline-item"><div class="item-head"><h4 class="item-title">3. Scoring impact</h4><span class="badge warning">Conditional</span></div><p class="item-body">Temporary trust penalties apply when exploit probability exceeds policy threshold and unresolved externalities remain live.</p></div>
+                <div class="timeline-item"><div class="item-head"><h4 class="item-title">4. Final ruling</h4><span class="badge success">Logged</span></div><p class="item-body">Resolution is written back to the registry and propagated to reputation edges, revocation status, and compliance posture.</p></div>
+              </div>
+            </div>
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Resolver notes</h3>
+                  <p class="panel-subtitle">Summary generated from current queue and historical patterns.</p>
+                </div>
+              </div>
+              <div class="insight-list">
+                <div class="insight-item"><div class="item-head"><h4 class="item-title">Most frequent trigger</h4><span class="badge info">Allowance misuse</span></div><p class="item-body">Delegated wallet scopes wider than required remain the dominant precursor for behavior disputes.</p></div>
+                <div class="insight-item"><div class="item-head"><h4 class="item-title">Containment status</h4><span class="badge success">Localized</span></div><p class="item-body">No active dispute currently threatens a systemic registry downgrade; impacts remain clustered around two solver groups.</p></div>
+                <div class="insight-item"><div class="item-head"><h4 class="item-title">Recommended policy update</h4><span class="badge warning">Review</span></div><p class="item-body">Require secondary attestation before raising daily spend limits for agents with trust score below 82.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const registryData = [
+      { entity: 'Orion Settlement Agent', wallet: '0x71Ac...19F2', role: 'Settlement', chains: 'Ethereum, Base', trust: 98, status: 'Healthy', proof: '3m ago' },
+      { entity: 'Atlas Market Maker', wallet: '0x90E1...AA03', role: 'Execution', chains: 'Arbitrum, Base', trust: 95, status: 'Healthy', proof: '8m ago' },
+      { entity: 'Helix Treasury Bot', wallet: '0x1CB4...8D1A', role: 'Treasury', chains: 'Ethereum, Polygon', trust: 92, status: 'Healthy', proof: '12m ago' },
+      { entity: 'Aegis Liquidator', wallet: '0x3AF0...44BE', role: 'Risk', chains: 'Arbitrum, Optimism', trust: 89, status: 'Watch', proof: '17m ago' },
+      { entity: 'Nova Yield Router', wallet: 'So1aN...Q2Pe', role: 'Routing', chains: 'Solana', trust: 90, status: 'Healthy', proof: '21m ago' },
+      { entity: 'Beacon Compliance Relay', wallet: '0xAB27...8FE0', role: 'Compliance', chains: 'Ethereum, Solana', trust: 96, status: 'Healthy', proof: '5m ago' },
+      { entity: 'Drift Solver Cohort', wallet: '0x73D2...0C7F', role: 'Solver', chains: 'Base, Optimism', trust: 78, status: 'Watch', proof: '29m ago' },
+      { entity: 'Cipher Loan Guardian', wallet: '0xFF11...77CA', role: 'Guardian', chains: 'Ethereum', trust: 83, status: 'Restricted', proof: '44m ago' },
+      { entity: 'Meridian Oracle Agent', wallet: '0xC902...A12D', role: 'Oracle', chains: 'Polygon, Base', trust: 88, status: 'Healthy', proof: '11m ago' },
+      { entity: 'Quartz Rebalance Bot', wallet: '0x5E44...920A', role: 'Rebalancer', chains: 'Arbitrum, Polygon', trust: 86, status: 'Watch', proof: '26m ago' }
+    ];
+
+    const registryInsights = [
+      { title: 'Trust score compression spotted', badge: 'warning', label: 'Monitor', body: 'Reputation Scorer detected a narrowing spread between top-quartile and mid-tier execution agents. This may hide latent concentration risk if one issuer dominates future attestations.' },
+      { title: 'Compliance posture improved on Base', badge: 'success', label: 'Positive', body: 'The Compliance Checker cleared 14 additional delegated wallets after permission-scope normalization, reducing false-positive watch states by 9%.' },
+      { title: 'Proof freshness alert for restricted entities', badge: 'danger', label: 'Action', body: 'Two entities in restricted status have proof windows older than 40 minutes. Recommended action: force immediate Behavior Auditor replay before permission expansion.' }
+    ];
+
+    const attestationData = [
+      { time: '2026-05-23 14:08:11 UTC', issuer: 'Issuer-Delta', target: 'Orion Settlement Agent', ns: 'kyc.wallet_scope', hash: '0x9bc1...4f82', outcome: 'Verified', impact: '+2 trust' },
+      { time: '2026-05-23 14:07:43 UTC', issuer: 'Issuer-Gamma', target: 'Atlas Market Maker', ns: 'behavior.sla', hash: '0x3fa8...1a10', outcome: 'Verified', impact: '+1 trust' },
+      { time: '2026-05-23 14:05:27 UTC', issuer: 'Issuer-Alpha', target: 'Drift Solver Cohort', ns: 'risk.position_limit', hash: '0xa8d4...de77', outcome: 'Pending', impact: 'Awaiting verifier' },
+      { time: '2026-05-23 13:59:40 UTC', issuer: 'Issuer-Beta', target: 'Cipher Loan Guardian', ns: 'compliance.revocation', hash: '0xf0c2...8911', outcome: 'Revoked', impact: '-8 trust' },
+      { time: '2026-05-23 13:56:08 UTC', issuer: 'Issuer-Delta', target: 'Nova Yield Router', ns: 'routing.integrity', hash: '0x8f1c...01cd', outcome: 'Verified', impact: '+3 trust' },
+      { time: '2026-05-23 13:52:18 UTC', issuer: 'Issuer-Epsilon', target: 'Meridian Oracle Agent', ns: 'oracle.liveness', hash: '0x62e0...4da3', outcome: 'Verified', impact: '+1 trust' },
+      { time: '2026-05-23 13:48:54 UTC', issuer: 'Issuer-Alpha', target: 'Quartz Rebalance Bot', ns: 'budget.deviation', hash: '0x7be1...441f', outcome: 'Pending', impact: 'Manual context' },
+      { time: '2026-05-23 13:42:02 UTC', issuer: 'Issuer-Gamma', target: 'Beacon Compliance Relay', ns: 'policy.scope', hash: '0xee90...3bc4', outcome: 'Verified', impact: '+1 trust' }
+    ];
+
+    const attestationTimeline = [
+      { title: 'Verifier accepted cross-chain scope proof', tag: 'success', label: 'Verified', body: 'Issuer-Delta attestation for Orion Settlement Agent finalized after delegated wallet scopes matched chain-specific policy templates.' },
+      { title: 'Pending solver cohort review', tag: 'warning', label: 'Pending', body: 'Drift Solver Cohort submitted a position-limit attestation that references incomplete off-chain route traces; queued for deeper replay.' },
+      { title: 'Revocation propagated to registry', tag: 'danger', label: 'Revoked', body: 'Cipher Loan Guardian had a compliance attestation revoked, triggering immediate trust reduction and dispute linkage.' },
+      { title: 'Oracle liveness claim enriched', tag: 'info', label: 'Enriched', body: 'Additional telemetry from the Behavior Auditor improved confidence in Meridian Oracle Agent’s uptime profile.' }
+    ];
+
+    const proofData = [
+      { entity: 'Orion Settlement Agent', score: 99, verdict: 'Pass', tag: 'success', window: '14:00–14:05 UTC', details: 'Executed 124 settlements within gas budget, zero policy deviations, and latency stayed below p95 threshold by 18%.' },
+      { entity: 'Drift Solver Cohort', score: 74, verdict: 'Conditional', tag: 'warning', window: '13:55–14:00 UTC', details: 'Two fills exceeded expected slippage envelope after route fallback. Proof accepted with temporary watchlist flag pending dispute evidence.' },
+      { entity: 'Cipher Loan Guardian', score: 52, verdict: 'Fail', tag: 'danger', window: '13:50–13:55 UTC', details: 'Allowance scope exceeded approved policy and one automated response path lacked fresh attestation backing.' },
+      { entity: 'Nova Yield Router', score: 96, verdict: 'Pass', tag: 'success', window: '13:45–13:50 UTC', details: 'Route selection stayed inside approved liquidity topology and maintained sub-threshold execution variance.' },
+      { entity: 'Quartz Rebalance Bot', score: 81, verdict: 'Monitor', tag: 'info', window: '13:40–13:45 UTC', details: 'Budget fidelity remained acceptable, but repeated edge-case rebalances raise model-drift questions for the next verification cycle.' }
+    ];
+
+    const proofActions = [
+      { title: 'Narrow delegated scopes for Guardian class agents', label: 'Priority', tag: 'danger', body: 'Compliance Checker recommends reducing blanket token approvals and adding namespace-specific spending caps before the next attestation epoch.' },
+      { title: 'Replay route-fallback scenarios for solver cohort', label: 'Recommended', tag: 'warning', body: 'Behavior Auditor found route divergence under sudden volatility. Replay should validate whether slippage spikes were market-induced or strategy-induced.' },
+      { title: 'Promote Nova router to high-confidence cohort', label: 'Optimization', tag: 'success', body: 'Recent proofs suggest this router can be weighted more heavily in reputation updates without increasing systemic risk.' }
+    ];
+
+    const disputes = [
+      { caseId: 'DSP-214', severity: 'Critical', tag: 'danger', entity: 'Cipher Loan Guardian', issue: 'Revoked compliance attestation after delegated allowance overshoot.', impact: '-8 trust provisional', owner: 'Dispute Resolver / Compliance Checker', eta: '8m to ruling' },
+      { caseId: 'DSP-209', severity: 'High', tag: 'warning', entity: 'Drift Solver Cohort', issue: 'Position-limit mismatch under volatile market replay.', impact: '-4 trust pending', owner: 'Behavior Auditor / Proof Verifier', eta: '13m to evidence completion' },
+      { caseId: 'DSP-206', severity: 'High', tag: 'warning', entity: 'Quartz Rebalance Bot', issue: 'Repeated deviation from budget heuristic on Polygon rebalances.', impact: 'Score freeze', owner: 'Reputation Scorer', eta: '21m to recommendation' },
+      { caseId: 'DSP-201', severity: 'Medium', tag: 'info', entity: 'Meridian Oracle Agent', issue: 'Disputed telemetry gap overlaps with off-chain provider maintenance window.', impact: 'No score change yet', owner: 'Trust Graph Builder', eta: '26m to closure' },
+      { caseId: 'DSP-197', severity: 'Low', tag: 'success', entity: 'Beacon Compliance Relay', issue: 'False-positive policy mismatch from stale schema version.', impact: 'Likely dismissed', owner: 'Compliance Checker', eta: '5m to closure' }
+    ];
+
+    const graphData = {
+      nodes: [
+        { id: 'Issuer-Alpha', x: 110, y: 90, role: 'Issuer', score: 94, color: '#6366F1', details: 'Primary attestation issuer for execution and treasury cohorts.' },
+        { id: 'Issuer-Delta', x: 200, y: 220, role: 'Issuer', score: 97, color: '#6366F1', details: 'Highest verification acceptance rate across cross-chain identity attestations.' },
+        { id: 'Verifier-03', x: 390, y: 120, role: 'Verifier', score: 91, color: '#3B82F6', details: 'Central proof verifier currently serving the largest number of high-value proof paths.' },
+        { id: 'Resolver-01', x: 580, y: 100, role: 'Resolver', score: 89, color: '#3B82F6', details: 'Primary dispute authority for compliance-linked challenges.' },
+        { id: 'Orion', x: 360, y: 275, role: 'Verified agent', score: 98, color: '#10B981', details: 'Top-trust settlement agent with fresh proofs and broad issuer support.' },
+        { id: 'Nova', x: 510, y: 250, role: 'Verified agent', score: 96, color: '#10B981', details: 'High-confidence routing agent with low dispute spillover.' },
+        { id: 'Drift', x: 280, y: 380, role: 'Watchlist agent', score: 78, color: '#F59E0B', details: 'Solver cohort under active review due to route-fallback anomalies.' },
+        { id: 'Cipher', x: 640, y: 320, role: 'Watchlist agent', score: 52, color: '#F59E0B', details: 'Guardian entity in critical dispute with provisional trust penalties.' }
+      ],
+      edges: [
+        { from: 'Issuer-Alpha', to: 'Verifier-03', weight: '0.88' },
+        { from: 'Issuer-Delta', to: 'Verifier-03', weight: '0.94' },
+        { from: 'Verifier-03', to: 'Orion', weight: '0.97' },
+        { from: 'Verifier-03', to: 'Nova', weight: '0.91' },
+        { from: 'Verifier-03', to: 'Drift', weight: '0.73' },
+        { from: 'Resolver-01', to: 'Cipher', weight: '0.58' },
+        { from: 'Orion', to: 'Nova', weight: '0.86' },
+        { from: 'Drift', to: 'Resolver-01', weight: '0.61' },
+        { from: 'Issuer-Delta', to: 'Orion', weight: '0.95' },
+        { from: 'Issuer-Alpha', to: 'Drift', weight: '0.69' },
+        { from: 'Nova', to: 'Cipher', weight: '0.42' }
+      ]
+    };
+
+    function badgeClass(label) {
+      const map = {
+        Healthy: 'success', Watch: 'warning', Restricted: 'danger',
+        Verified: 'success', Pending: 'warning', Revoked: 'danger',
+        Pass: 'success', Conditional: 'warning', Fail: 'danger', Monitor: 'info',
+        Critical: 'danger', High: 'warning', Medium: 'info', Low: 'success'
+      };
+      return map[label] || 'primary';
+    }
+
+    function renderRegistry(filterText = '', statusFilter = 'all') {
+      const body = document.getElementById('registryTableBody');
+      const rows = registryData.filter(item => {
+        const hay = `${item.entity} ${item.wallet} ${item.chains} ${item.role}`.toLowerCase();
+        const searchMatch = hay.includes(filterText.toLowerCase());
+        const statusMatch = statusFilter === 'all' || item.status === statusFilter;
+        return searchMatch && statusMatch;
+      }).map(item => `
+        <tr>
+          <td><div class="strong">${item.entity}</div><div class="muted tiny">${item.role} cohort</div></td>
+          <td class="mono">${item.wallet}</td>
+          <td>${item.role}</td>
+          <td>${item.chains}</td>
+          <td><span class="strong">${item.trust}</span>/100</td>
+          <td><span class="badge ${badgeClass(item.status)}">${item.status}</span></td>
+          <td class="mono">${item.proof}</td>
+        </tr>
+      `).join('');
+      body.innerHTML = rows || '<tr><td colspan="7" class="muted">No registry entries match the current filters.</td></tr>';
+    }
+
+    function renderInsights() {
+      document.getElementById('registryInsights').innerHTML = registryInsights.map(item => `
+        <div class="insight-item">
+          <div class="item-head"><h4 class="item-title">${item.title}</h4><span class="badge ${item.badge}">${item.label}</span></div>
+          <p class="item-body">${item.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderAttestations(filterText = '', outcome = 'all') {
+      const body = document.getElementById('attestationTableBody');
+      const rows = attestationData.filter(item => {
+        const hay = `${item.time} ${item.issuer} ${item.target} ${item.ns} ${item.hash}`.toLowerCase();
+        return hay.includes(filterText.toLowerCase()) && (outcome === 'all' || item.outcome === outcome);
+      }).map(item => `
+        <tr>
+          <td class="mono">${item.time}</td>
+          <td>${item.issuer}</td>
+          <td>${item.target}</td>
+          <td class="mono">${item.ns}</td>
+          <td class="mono">${item.hash}</td>
+          <td><span class="badge ${badgeClass(item.outcome)}">${item.outcome}</span></td>
+          <td>${item.impact}</td>
+        </tr>
+      `).join('');
+      body.innerHTML = rows || '<tr><td colspan="7" class="muted">No attestation events match the active filters.</td></tr>';
+
+      document.getElementById('attestationTimeline').innerHTML = attestationTimeline.map(item => `
+        <div class="timeline-item">
+          <div class="item-head"><h4 class="item-title">${item.title}</h4><span class="badge ${item.tag}">${item.label}</span></div>
+          <p class="item-body">${item.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderProofs() {
+      document.getElementById('proofList').innerHTML = proofData.map(item => `
+        <div class="proof-item">
+          <div class="item-head">
+            <div>
+              <h4 class="item-title">${item.entity}</h4>
+              <div class="muted tiny mono">Window ${item.window}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="strong">Score ${item.score}</div>
+              <span class="badge ${item.tag}">${item.verdict}</span>
+            </div>
+          </div>
+          <p class="item-body">${item.details}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('proofActions').innerHTML = proofActions.map(item => `
+        <div class="agent-item">
+          <div class="item-head"><h4 class="item-title">${item.title}</h4><span class="badge ${item.tag}">${item.label}</span></div>
+          <p class="item-body">${item.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderDisputes() {
+      document.getElementById('disputeList').innerHTML = disputes.map(item => `
+        <div class="incident-item">
+          <div class="item-head">
+            <div>
+              <h4 class="item-title">${item.caseId} · ${item.entity}</h4>
+              <div class="muted tiny">Owner: ${item.owner}</div>
+            </div>
+            <span class="badge ${item.tag}">${item.severity}</span>
+          </div>
+          <p class="item-body">${item.issue}</p>
+          <div class="kpi-strip" style="margin-top:12px; grid-template-columns: repeat(2, minmax(0,1fr));">
+            <div class="kpi"><div class="label">Trust impact</div><div class="value" style="font-size:16px;">${item.impact}</div></div>
+            <div class="kpi"><div class="label">ETA</div><div class="value" style="font-size:16px;">${item.eta}</div></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderGraph() {
+      const svg = document.getElementById('reputationGraph');
+      const ns = 'http://www.w3.org/2000/svg';
+      const defs = svg.querySelector('defs');
+      svg.innerHTML = '';
+      svg.appendChild(defs);
+
+      const nodeMap = Object.fromEntries(graphData.nodes.map(n => [n.id, n]));
+
+      graphData.edges.forEach(edge => {
+        const from = nodeMap[edge.from];
+        const to = nodeMap[edge.to];
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', from.x);
+        line.setAttribute('y1', from.y);
+        line.setAttribute('x2', to.x);
+        line.setAttribute('y2', to.y);
+        line.setAttribute('stroke', 'url(#edgeGlow)');
+        line.setAttribute('stroke-width', Math.max(1.5, Number(edge.weight) * 4));
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('opacity', '0.9');
+        svg.appendChild(line);
+
+        const midX = (from.x + to.x) / 2;
+        const midY = (from.y + to.y) / 2 - 6;
+        const label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', midX);
+        label.setAttribute('y', midY);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('class', 'edge-label');
+        label.textContent = edge.weight;
+        svg.appendChild(label);
+      });
+
+      graphData.nodes.forEach(node => {
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('class', 'graph-node');
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('role', 'button');
+        g.setAttribute('aria-label', `${node.id}, ${node.role}, trust score ${node.score}`);
+
+        const circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', node.x);
+        circle.setAttribute('cy', node.y);
+        circle.setAttribute('r', node.role.includes('agent') ? '22' : '18');
+        circle.setAttribute('fill', node.color);
+        circle.setAttribute('fill-opacity', '0.95');
+        circle.setAttribute('stroke', '#E5E7EB');
+        circle.setAttribute('stroke-opacity', '0.12');
+        circle.setAttribute('stroke-width', '2');
+        g.appendChild(circle);
+
+        const halo = document.createElementNS(ns, 'circle');
+        halo.setAttribute('cx', node.x);
+        halo.setAttribute('cy', node.y);
+        halo.setAttribute('r', node.role.includes('agent') ? '30' : '25');
+        halo.setAttribute('fill', node.color);
+        halo.setAttribute('fill-opacity', '0.10');
+        g.appendChild(halo);
+
+        const label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', node.x);
+        label.setAttribute('y', node.y + 42);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('class', 'node-label');
+        label.textContent = node.id;
+        g.appendChild(label);
+
+        g.addEventListener('click', () => updateGraphDetails(node));
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            updateGraphDetails(node);
+          }
+        });
+        svg.appendChild(g);
+      });
+
+      updateGraphDetails(graphData.nodes[4]);
+    }
+
+    function updateGraphDetails(node) {
+      const connected = graphData.edges.filter(e => e.from === node.id || e.to === node.id);
+      document.getElementById('graphNodeDetails').innerHTML = `
+        <div class="insight-item">
+          <div class="item-head"><h4 class="item-title">${node.id}</h4><span class="badge primary">${node.role}</span></div>
+          <p class="item-body">${node.details}</p>
+        </div>
+        <div class="insight-item">
+          <div class="item-head"><h4 class="item-title">Trust score</h4><span class="badge ${node.score >= 90 ? 'success' : node.score >= 75 ? 'warning' : 'danger'}">${node.score}/100</span></div>
+          <p class="item-body">Connected weighted edges: ${connected.length}. This score influences graph propagation, dispute prioritization, and registry visibility.</p>
+        </div>
+        <div class="insight-item">
+          <div class="item-head"><h4 class="item-title">Neighborhood summary</h4><span class="badge info">${connected.length} links</span></div>
+          <p class="item-body">${connected.map(e => `${e.from}→${e.to} (${e.weight})`).join(' · ')}</p>
+        </div>
+      `;
+    }
+
+    function setupNav() {
+      const navItems = document.querySelectorAll('.nav-item');
+      const pages = document.querySelectorAll('.page');
+      navItems.forEach(button => {
+        button.addEventListener('click', () => {
+          const target = button.dataset.page;
+          navItems.forEach(btn => btn.classList.toggle('active', btn === button));
+          pages.forEach(page => page.classList.toggle('active', page.id === `page-${target}`));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    function setupFilters() {
+      const registrySearch = document.getElementById('registrySearch');
+      const registryStatusFilter = document.getElementById('registryStatusFilter');
+      registrySearch.addEventListener('input', () => renderRegistry(registrySearch.value, registryStatusFilter.value));
+      registryStatusFilter.addEventListener('change', () => renderRegistry(registrySearch.value, registryStatusFilter.value));
+
+      const attestationSearch = document.getElementById('attestationSearch');
+      const attestationOutcomeFilter = document.getElementById('attestationOutcomeFilter');
+      attestationSearch.addEventListener('input', () => renderAttestations(attestationSearch.value, attestationOutcomeFilter.value));
+      attestationOutcomeFilter.addEventListener('change', () => renderAttestations(attestationSearch.value, attestationOutcomeFilter.value));
+    }
+
+    function setupRefreshSimulation() {
+      const btn = document.getElementById('simulateRefresh');
+      btn.addEventListener('click', () => {
+        const agents = document.getElementById('metricAgents');
+        const trust = document.getElementById('metricTrust');
+        const attest = document.getElementById('metricAttest');
+        const disputesMetric = document.getElementById('metricDisputes');
+        [agents, trust, attest, disputesMetric].forEach(el => el.classList.add('skeleton'));
+        btn.disabled = true;
+        btn.textContent = 'Refreshing…';
+        setTimeout(() => {
+          agents.textContent = '186';
+          trust.textContent = '92.1';
+          attest.textContent = '12.7k';
+          disputesMetric.textContent = '8';
+          [agents, trust, attest, disputesMetric].forEach(el => el.classList.remove('skeleton'));
+          btn.disabled = false;
+          btn.textContent = 'Refresh snapshot';
+        }, 1000);
+      });
+    }
+
+    renderRegistry();
+    renderInsights();
+    renderAttestations();
+    renderProofs();
+    renderDisputes();
+    renderGraph();
+    setupNav();
+    setupFilters();
+    setupRefreshSimulation();
+  </script>
+</body>
+</html>
